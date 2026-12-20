@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAN HOLLAND</title>
+<meta name="description" content="Cronómetro JAN HOLLAND para un reto de máximas series en 20 minutos fijos.">
+<meta name="theme-color" content="#ff4d1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0c3242);--hot:#ff2e7e;--work:#ff4d1a;--rest:#0b4f8a;--cnt:#ffd60a;--font:'Space Grotesk',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big,.num{font-family:var(--font);font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+#setup h1{font-size:44px;line-height:1.05;margin:0 0 6px}
+#setup p.sub{margin:0 0 24px;opacity:.8}
+.fields{display:grid;gap:14px}
+.fields label{display:grid;gap:6px;background:var(--card);padding:14px 16px;border-radius:18px;font-weight:600}
+.fields small{font-weight:400;opacity:.7}
+.row{display:flex;gap:8px;align-items:center}
+.fields input{font:700 28px var(--font);width:100%;border:2px solid transparent;background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 12px;text-align:center}
+.step{background:var(--bg);color:var(--ink);font:700 24px var(--font);width:52px;flex:none}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.presets button{background:var(--card);color:var(--ink);font-weight:600}
+.goal{margin:18px 0;font:700 22px var(--font)}
+.goal span{color:var(--hot)}
+#go{width:100%;background:var(--work);color:#fff;font:700 28px var(--font);min-height:76px;border-radius:22px}
+</style>
+<section id="setup">
+  <h1>JAN HOLLAND</h1>
+  <p class="sub">20 minutos. Máximas series posibles. Tú solo tocas la pantalla al terminar cada ronda.</p>
+  <div class="fields">
+    <label>Series seguidas por ronda <small>lo que sumas cada vez que tocas</small>
+      <div class="row"><button class="step" data-f="per" data-d="-1">−</button><input id="per" type="number" inputmode="numeric" min="1" step="1" value="2"><button class="step" data-f="per" data-d="1">+</button></div></label>
+    <label>Cada ronda empieza cada <small>segundos · lo que sobre es descanso · 0 = sin descanso</small>
+      <div class="row"><button class="step" data-f="int" data-d="-15">−</button><input id="int" type="number" inputmode="numeric" min="0" step="15" value="120"><button class="step" data-f="int" data-d="15">+</button></div></label>
+  </div>
+  <div class="presets" id="presets"></div>
+  <div class="goal" id="goal"></div>
+  <button id="go">▶ Empezar</button>
+</section>
+
+<style>
+#hist{max-width:560px;margin:0 auto;padding:0 18px 48px}
+#hist h2{font-size:30px;line-height:1.1;margin:8px 0 12px}
+#hStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#hStats div{background:var(--card);border-radius:16px;padding:12px 14px}
+#hStats b{display:block;font:700 30px/1.1 var(--font)}
+#hStats b.hot{color:var(--hot)}
+#hStats small{opacity:.75}
+.chart{display:flex;align-items:flex-end;gap:4px;height:140px;margin:18px 0 6px;padding:10px;background:var(--card);border-radius:16px;overflow-x:auto}
+.chart span{flex:1 0 14px;max-width:40px;background:var(--work);border-radius:5px 5px 0 0;position:relative;min-height:3px}
+.chart span.pb{background:var(--hot)}
+.chart span em{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:700 12px var(--font);font-style:normal}
+.cap{font-size:13px;opacity:.7;margin:0 0 16px}
+.att{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.att b{font:700 24px var(--font)}
+.att .d{font-size:14px}
+.att .d small{display:block;opacity:.7}
+.att button{background:none;color:var(--ink);opacity:.55;padding:6px 10px;font-size:14px}
+#hEmpty,#hNote{opacity:.75;font-size:14px}
+#man{background:var(--card);border-radius:14px;padding:4px 14px;margin:0 0 12px}
+#man summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#manF{display:grid;gap:10px;padding:4px 0 14px}
+#manF label{display:grid;gap:4px;font-size:14px;font-weight:600}
+#manF input{font:16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--bg);color:var(--ink)}
+#manF .chk{display:flex;align-items:center;gap:8px}
+#manF .chk input{width:22px;height:22px}
+#manF button{background:var(--work);color:#fff;font-weight:700}
+</style>
+<section id="hist">
+  <h2>Tus intentos</h2>
+  <p id="hEmpty">Cargando…</p>
+  <div id="hStats"></div>
+  <div class="chart hide" id="hChart"></div>
+  <p class="cap hide" id="hCap">Series por intento (en rosa, tu récord)</p>
+  <details id="man">
+    <summary>+ Añadir un intento a mano</summary>
+    <form id="manF">
+      <label>Fecha y hora<input id="mDate" type="datetime-local" required></label>
+      <label>Series hechas<input id="mSer" type="number" inputmode="numeric" min="1" required></label>
+      <label>Series por ronda<input id="mPer" type="number" inputmode="numeric" min="1" value="2"></label>
+      <label>Cada (segundos, 0 = libre)<input id="mInt" type="number" inputmode="numeric" min="0" value="120"></label>
+      <label class="chk"><input id="mFull" type="checkbox"> Completé los 20 minutos</label>
+      <button type="submit">Guardar intento</button>
+    </form>
+  </details>
+  <div id="hList"></div>
+  <p id="hNote"></p>
+</section>
+
+<style>
+#run{position:fixed;inset:0;display:flex;flex-direction:column;color:#fff;background:var(--work);transition:background .3s;user-select:none}
+#run.rest{background:var(--rest)}
+#run.cnt{background:var(--cnt);color:#111}
+#run.paused{filter:saturate(.3)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px 0;gap:12px}
+.top .lbl{font-size:13px;opacity:.85;font-weight:600}
+.top .num{font-size:34px;font-weight:700;line-height:1}
+.top .r{text-align:right}
+#tap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:none;color:inherit;border-radius:0;padding:10px 16px}
+#phase{font:700 22px var(--font);letter-spacing:.02em}
+.big{font-size:min(34vw,30vh);font-weight:700;line-height:1;margin:6px 0}
+#run.cnt .big{font-size:min(60vw,48vh)}
+#hint{font-size:18px;font-weight:600;opacity:.9}
+#last{font-size:17px;margin-top:8px;opacity:.95}
+.bar{height:8px;background:rgba(255,255,255,.25);margin:0 18px;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:currentColor}
+.ctl{display:flex;gap:8px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));flex-wrap:wrap}
+.ctl button{flex:1;background:rgba(0,0,0,.22);color:inherit;font-weight:600}
+#run.cnt .ctl button{background:rgba(0,0,0,.12)}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<section id="run" class="hide">
+  <div class="top">
+    <div><div class="lbl">Te queda</div><div class="num" id="left">20:00</div></div>
+    <div class="r"><div class="lbl">Series</div><div class="num"><span id="ser">0</span><small id="obj" style="font-size:18px;opacity:.8"></small></div></div>
+  </div>
+  <button id="tap">
+    <div id="phase">RONDA 1</div>
+    <div class="big" id="clock">0:00</div>
+    <div id="hint">Toca al terminar</div>
+    <div id="last"></div>
+  </button>
+  <div class="bar"><i id="barI"></i></div>
+  <div class="ctl">
+    <button id="undo">↶ Deshacer</button>
+    <button id="skip" class="hide">Empezar ya</button>
+    <button id="pause">❚❚ Pausa</button>
+    <button id="stop">■ Terminar</button>
+  </div>
+  <div id="toast"></div>
+</section>
+
+<style>
+#done{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+#done h1{font-size:40px;line-height:1.05;margin:0 0 4px}
+.score{font:700 96px/1 var(--font);color:var(--hot);margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stats div{background:var(--card);border-radius:16px;padding:12px;text-align:center}
+.stats b{display:block;font:700 24px var(--font)}
+.stats small{opacity:.75}
+.list{display:grid;gap:6px;margin:16px 0 24px}
+.list div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 12px}
+.list .b{height:10px;border-radius:6px;background:var(--work)}
+.list .t{font:700 17px var(--font);text-align:right}
+#again{width:100%;background:var(--work);color:#fff;font:700 22px var(--font);min-height:64px;border-radius:20px}
+</style>
+<section id="done" class="hide">
+  <h1>¡Reto terminado!</h1>
+  <div class="score" id="dScore">0</div>
+  <div id="dSub"></div>
+  <div class="stats" id="dStats"></div>
+  <div class="list" id="dList"></div>
+  <button id="again">Volver a configurar</button>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtD=ms=>fmt(ms)+'.'+Math.floor((ms%1000)/100);
+const presets=[{p:2,i:120,n:'2 series / 2:00'},{p:3,i:150,n:'3 series / 2:30'},{p:1,i:60,n:'1 serie / 1:00'},{p:1,i:0,n:'Libre, sin descanso'}];
+let S={};let audio=null,lock=null,lastBeep=null,guard=0,raf=0;
+
+// --- setup ---
+try{const s=JSON.parse(localStorage.getItem('reto20')||'null');if(s){$('per').value=s.p;$('int').value=s.i}}catch(e){}
+$('presets').innerHTML=presets.map((p,k)=>`<button data-k="${k}">${p.n}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=presets[b.dataset.k];$('per').value=p.p;$('int').value=p.i;goal()};
+document.querySelectorAll('.step').forEach(b=>b.onclick=()=>{const f=$(b.dataset.f);f.value=Math.max(+f.min,(+f.value||0)+ +b.dataset.d);goal()});
+['per','int'].forEach(id=>$(id).oninput=goal);
+function params(){return{t:20,p:Math.max(1,Math.round(+$('per').value||1)),i:Math.max(0,Math.round(+$('int').value||0))}}
+
+// --- historial ---
+let H=[],db=null,uid=null,store='local';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fDate=ts=>new Date(ts).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+function loadLocal(){try{return JSON.parse(localStorage.getItem('janholland-hist')||'[]')}catch(e){return[]}}
+function saveLocal(){try{localStorage.setItem('janholland-hist',JSON.stringify(H))}catch(e){}}
+function streak(){const days=new Set(H.map(a=>dayKey(a.ts)));let n=0,d=new Date();if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderHist(){
+  H.sort((a,b)=>a.ts-b.ts);
+  if(!H.length){$('hEmpty').textContent='Aún no hay intentos. Cuando acabes el primero aparecerá aquí.';$('hEmpty').classList.remove('hide');$('hStats').innerHTML='';$('hList').innerHTML='';$('hChart').classList.add('hide');$('hCap').classList.add('hide');return}
+  $('hEmpty').classList.add('hide');
+  const best=Math.max(...H.map(a=>a.series)),avg=H.reduce((s,a)=>s+a.series,0)/H.length,last=H[H.length-1],days=new Set(H.map(a=>dayKey(a.ts))).size;
+  $('hStats').innerHTML=[[best,'Récord de series','hot'],[last.series,'Último intento'],[avg.toFixed(1).replace('.',','),'Media de series'],[H.length+' / '+days,'Intentos / días'],[streak(),'Días seguidos'],[(()=>{const ms=H.filter(a=>a.bestMs).map(a=>a.bestMs);return ms.length?fmtD(Math.min(...ms)):'–'})(),'Ronda más rápida']].map(([v,l,c])=>`<div><b class="${c||''}">${esc(v)}</b><small>${l}</small></div>`).join('');
+  const recent=H.slice(-30);
+  $('hChart').innerHTML=recent.map(a=>`<span class="${a.series===best?'pb':''}" style="height:${Math.max(3,a.series/best*100)}%" title="${esc(fDate(a.ts))}"><em>${a.series}</em></span>`).join('');
+  $('hChart').classList.remove('hide');$('hCap').classList.remove('hide');
+  $('hList').innerHTML=H.slice().reverse().map(a=>`<div class="att"><div class="d">${esc(fDate(a.ts))}<small>${a.per} ${a.per>1?'series':'serie'} ${a.int?'cada '+fmt(a.int*1000):'· libre'} · ${a.rounds} rondas${a.avgMs?' · media '+fmtD(a.avgMs):''}${a.full?'':' · parado antes'}${a.manual?' · a mano':''}</small></div><b>${a.series}</b><button data-del="${esc(a.id)}" aria-label="Borrar intento">✕</button></div>`).join('');
+  $('hNote').textContent=store==='db'?'Se guarda en tu cuenta: lo verás desde cualquier dispositivo.':'Se guarda en este navegador.';
+}
+$('hList').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='¿Borrar?';setTimeout(()=>{b.dataset.arm='';b.textContent='✕'},2500);return}
+  const id=b.dataset.del;H=H.filter(a=>a.id!==id);renderHist();
+  if(store==='db'){try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}}else saveLocal()};
+async function saveAttempt(a){H.push(a);renderHist();
+  if(store==='db'){try{await db.doc('data/users/'+uid+'/'+a.id).set(a);return}catch(e){}}
+  saveLocal()}
+H=loadLocal();renderHist();
+{const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);$('mDate').value=d.toISOString().slice(0,16)}
+$('manF').onsubmit=e=>{e.preventDefault();const ser=Math.round(+$('mSer').value);if(!ser)return;
+  const per=Math.max(1,Math.round(+$('mPer').value||1)),ts=new Date($('mDate').value).getTime()||Date.now();
+  saveAttempt({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts,per,int:Math.max(0,Math.round(+$('mInt').value||0)),series:ser,rounds:Math.ceil(ser/per),avgMs:0,bestMs:0,times:[],full:$('mFull').checked,manual:true});
+  $('mSer').value='';$('man').open=false};
+(async()=>{let to=setTimeout(()=>{if(store==='local')renderHist()},10000);
+  try{const c=window.claude;if(!c||!c.use)return;db=await c.use('db');const u=await c.use('user');if(!db||!u)return;uid=await u.id();if(!uid)return;
+    const snap=await db.collection('data/users/'+uid).get();
+    const remote=snap.docs.map(d=>d.data());
+    const ids=new Set(remote.map(a=>a.id));const pending=H.filter(a=>!ids.has(a.id));
+    store='db';H=remote.concat(pending);
+    for(const a of pending){try{await db.doc('data/users/'+uid+'/'+a.id).set(a)}catch(e){}}
+    if(pending.length){try{localStorage.removeItem('janholland-hist')}catch(e){}}
+    renderHist();
+  }catch(e){}finally{clearTimeout(to)}})();
+function target(p){return p.i>0?Math.floor(p.t*60/p.i)*p.p:null}
+function goal(){const p=params(),g=target(p);
+  $('goal').innerHTML=g?`Objetivo: <span>${g} series</span> (${Math.floor(p.t*60/p.i)} rondas de ${p.p} cada ${fmt(p.i*1000)})`:`Modo libre: cada toque suma ${p.p} ${p.p>1?'series':'serie'}, sin descanso.`}
+goal();
+
+// --- audio / wake ---
+function beep(f,d,v){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type='square';g.gain.value=v||.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+async function wake(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.phase&&S.phase!=='done')wake()});
+
+// --- run ---
+$('go').onclick=()=>{
+  const p=params();try{localStorage.setItem('reto20',JSON.stringify(p))}catch(e){}
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  const now=Date.now();
+  S={p,phase:'work',start:now,total:p.t*60000,roundStart:now,restEnd:0,rounds:[],series:0,paused:false,pauseAt:0};
+  persist();showRun();beep(880,.25);buzz(200);guard=now+800;loop();
+};
+function showRun(){
+  $('setup').classList.add('hide');$('hist').classList.add('hide');$('done').classList.add('hide');$('run').classList.remove('hide');
+  const g=target(S.p);$('obj').textContent=g?' / '+g:'';
+  const l=S.rounds[S.rounds.length-1];$('last').textContent=l?`Ronda ${S.rounds.length}: ${fmtD(l.ms)}`:'';
+  $('pause').textContent=S.paused?'▶ Seguir':'❚❚ Pausa';$('run').classList.toggle('paused',S.paused);wake()}
+// guarda la sesión en curso para no perderla si la página se recarga
+function persist(){try{if(S.phase==='work'||S.phase==='rest')localStorage.setItem('janholland-run',JSON.stringify(S));else localStorage.removeItem('janholland-run')}catch(e){}}
+document.addEventListener('pointerdown',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}},{capture:true});
+addEventListener('pagehide',persist);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist()});
+const now=()=>S.paused?S.pauseAt:Date.now();
+function startWork(t){S.phase='work';S.roundStart=t;lastBeep=null;guard=Date.now()+800;persist()}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+$('tap').onclick=()=>{
+  if(S.phase!=='work'||S.paused||Date.now()<guard)return;
+  const t=now(),el=t-S.roundStart;
+  S.rounds.push({ms:el,start:S.roundStart,s:S.p.p});S.series+=S.p.p;
+  beep(660,.12);buzz(80);
+  $('last').textContent=`Ronda ${S.rounds.length}: ${fmtD(el)}`;
+  if(S.p.i>0){const end=S.roundStart+S.p.i*1000;
+    if(end-t>500){S.phase='rest';S.restEnd=end;lastBeep=null;guard=Date.now()+600}
+    else{toast(`Ronda de ${fmtD(el)}: sin descanso, ¡sigue!`);startWork(t)}
+  }else startWork(t);
+  persist();tick();
+};
+$('undo').onclick=()=>{const r=S.rounds.pop();if(!r)return;S.series-=r.s;S.phase='work';S.roundStart=r.start;lastBeep=null;
+  const l=S.rounds[S.rounds.length-1];$('last').textContent=l?`Ronda ${S.rounds.length}: ${fmtD(l.ms)}`:'';toast('Última ronda deshecha');persist();tick()};
+$('skip').onclick=()=>{if(S.phase==='rest'){startWork(now());beep(1320,.3);tick()}};
+$('pause').onclick=()=>{
+  if(!S.paused){S.paused=true;S.pauseAt=Date.now();$('pause').textContent='▶ Seguir'}
+  else{const d=Date.now()-S.pauseAt;S.start+=d;S.roundStart+=d;S.restEnd+=d;S.paused=false;$('pause').textContent='❚❚ Pausa'}
+  $('run').classList.toggle('paused',S.paused);persist();tick()};
+let stopArm=0;
+$('stop').onclick=()=>{if(Date.now()<stopArm){finish(true);return}stopArm=Date.now()+2500;toast('Toca otra vez para terminar')};
+
+function loop(){cancelAnimationFrame(raf);const f=()=>{tick();if(S.phase!=='done')raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+setInterval(()=>{if(S.phase&&S.phase!=='done')tick()},250);
+
+function tick(){
+  if(!S.phase||S.phase==='done')return;
+  const t=now(),left=S.total-(t-S.start);
+  if(left<=0){finish();return}
+  if(S.phase==='rest'&&S.restEnd-t<=0){startWork(S.restEnd);beep(1320,.45,.2);buzz([300])}
+  const run=$('run');$('left').textContent=fmt(left+999);$('ser').textContent=S.series;
+  $('undo').disabled=!S.rounds.length;$('undo').style.opacity=S.rounds.length?1:.4;
+  if(S.phase==='work'){
+    const el=t-S.roundStart;run.classList.remove('rest','cnt');$('skip').classList.add('hide');
+    $('phase').textContent=`RONDA ${S.rounds.length+1} · ${S.p.p} ${S.p.p>1?'SERIES':'SERIE'}`;
+    $('clock').textContent=fmt(el);
+    $('hint').textContent=S.paused?'En pausa':`Toca al terminar → +${S.p.p}`;
+    const pct=S.p.i>0?Math.min(100,el/(S.p.i*10)):(1-left/S.total)*100;$('barI').style.width=pct+'%';
+  }else{
+    const r=S.restEnd-t,sec=Math.ceil(r/1000);$('skip').classList.remove('hide');
+    $('barI').style.width=(100-r/(S.p.i*10))+'%';
+    if(sec<=5){run.classList.add('cnt');run.classList.remove('rest');$('phase').textContent='¡PREPÁRATE!';$('clock').textContent=sec;$('hint').textContent='';
+      if(lastBeep!==sec&&!S.paused){lastBeep=sec;beep(880,.12);buzz(60)}}
+    else{run.classList.add('rest');run.classList.remove('cnt');$('phase').textContent='DESCANSO';$('clock').textContent=fmt(r+999);$('hint').textContent=S.paused?'En pausa':'Respira…'}
+  }
+}
+
+function finish(early){
+  if(S.phase==='done')return;S.phase='done';persist();
+  {const ms=S.rounds.map(r=>r.ms),prev=H.length?Math.max(...H.map(a=>a.series)):0;
+   S.isPB=S.series>0&&S.series>prev&&H.length>0;
+   if(S.rounds.length)saveAttempt({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:S.start,per:S.p.p,int:S.p.i,series:S.series,rounds:S.rounds.length,avgMs:Math.round(ms.reduce((x,y)=>x+y,0)/ms.length),bestMs:Math.min(...ms),times:ms,full:!early});
+   S.saved=S.rounds.length>0}cancelAnimationFrame(raf);
+  try{lock&&lock.release()}catch(e){}lock=null;beep(523,.2);setTimeout(()=>beep(784,.5,.2),220);buzz([300,100,300]);
+  $('run').classList.add('hide');$('done').classList.remove('hide');
+  const R=S.rounds,g=target(S.p),ms=R.map(r=>r.ms),mx=Math.max(...ms,1);
+  $('dScore').textContent=S.series;
+  document.querySelector('#done h1').textContent=S.isPB?'¡Nuevo récord!':'¡Reto terminado!';
+  $('dSub').textContent=(S.series===1?'serie':'series')+` en ${S.p.t} min`+(g?` · objetivo ${g} ${S.series>=g?'✓ conseguido':'(te faltaron '+(g-S.series)+')'}`:'');
+  const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:0;
+  $('dStats').innerHTML=[['Rondas',R.length],['Media',ms.length?fmtD(avg):'–'],['Mejor',ms.length?fmtD(Math.min(...ms)):'–']].map(([l,v])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+  $('dSub').textContent+=S.saved?' · guardado en tu historial':' · sin rondas, no se guarda';
+  $('dList').innerHTML=R.map((r,i)=>`<div><span>Ronda ${i+1}</span><span class="b" style="width:${r.ms/mx*100}%"></span><span class="t">${fmtD(r.ms)}</span></div>`).join('');
+}
+// reanudar una sesión que se cortó
+try{const r=JSON.parse(localStorage.getItem('janholland-run')||'null');
+  if(r&&(r.phase==='work'||r.phase==='rest')&&r.p&&Array.isArray(r.rounds)){
+    S=r;showRun();guard=Date.now()+800;
+    if(!S.paused&&Date.now()-S.start>=S.total)finish();
+    else{loop();toast('Sesión recuperada')}
+  }}catch(e){}
+$('again').onclick=()=>{$('done').classList.add('hide');$('setup').classList.remove('hide');$('hist').classList.remove('hide');S={};goal();renderHist();scrollTo(0,0)};
+}
+</script>
+</body>
+</html>
